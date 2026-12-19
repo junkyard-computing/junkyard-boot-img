@@ -79,6 +79,12 @@ MESA_FORK_BRANCH ?= rebase/mesa-26.3.2
 # deliberately when advancing the fork; without it the build tracks the branch
 # tip and a silent upstream commit changes what ships. Changing it re-runs
 # .build_mesa (via the .mesa-rev stamp).
+# 5c608fe4 = 9ffa5e30 + "pan/bi: align SSA spill slots on the absolute TLS
+# offset", the upstream fix for llama.cpp q3_K/q6_K mat-vec at n=5/7 returning
+# wrong results / faulting (a vec4 spill slot crossed a 16-byte boundary in
+# packed TLS whenever the shader's scratch size was 8 mod 16). Intended to
+# retire BIFROST_MESA_DEBUG=nossara and GGML_VK_Q6K_N5_WORKAROUND once the raw
+# MUL_MAT suite passes on hardware.
 # 9ffa5e30 = rebase/mesa-26.3.2: the exp/wls-offsets stack below (48 commits,
 # context-only changes) rebased onto the mesa-26.3.2 tag. Built + booted on the
 # mainline rig 2026-12-18 with kernel 7.4-rc6. Previously:
@@ -91,7 +97,7 @@ MESA_FORK_BRANCH ?= rebase/mesa-26.3.2
 # llama.cpp's integer-dot matmuls into an INSTR_BARRIER_FAULT device loss. LOCAL
 # DEBUG commits are env-gated and inert by default. Override on the CLI to build
 # a different rev.
-MESA_FORK_REV ?= 9ffa5e3092e8f35bfb4eb174a0ac7cec4045f8d9
+MESA_FORK_REV ?= 5c608fe42612f44f6cf48733da2501c626eeaf29
 MESA_DIR ?= build/mesa
 MESA_SRC ?= $(MESA_DIR)/src
 MESA_OUT ?= $(MESA_DIR)/out
