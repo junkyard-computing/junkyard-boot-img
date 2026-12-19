@@ -74,11 +74,14 @@ PIXEL_OTA_SOURCES := $(wildcard $(PIXEL_OTA_DIR)/Cargo.toml $(PIXEL_OTA_DIR)/Car
 # The build is expensive (~1hr first time under qemu) but the cache dir and its
 # sentinel are PRESERVED across `clean_rootfs` (ninja resumes), like the kernel.
 MESA_FORK_URL ?= https://github.com/junkyard-computing/mesa.git
-MESA_FORK_BRANCH ?= exp/wls-offsets
+MESA_FORK_BRANCH ?= rebase/mesa-26.3.2
 # Pinned exact revision on $(MESA_FORK_BRANCH) for reproducible builds. Bump this
 # deliberately when advancing the fork; without it the build tracks the branch
 # tip and a silent upstream commit changes what ships. Changing it re-runs
 # .build_mesa (via the .mesa-rev stamp).
+# 9ffa5e30 = rebase/mesa-26.3.2: the exp/wls-offsets stack below (48 commits,
+# context-only changes) rebased onto the mesa-26.3.2 tag. Built + booted on the
+# mainline rig 2026-12-18 with kernel 7.4-rc6. Previously:
 # 6f95d7de = exp/wls-offsets: bd0debe9 (the PanVK build validated on the
 # mainline rig 2026-10-01: llama.cpp prefill/decode, FA suite, Qwen3-30B decode)
 # plus ALU rematerialization on by default when register demand is far over
@@ -88,7 +91,7 @@ MESA_FORK_BRANCH ?= exp/wls-offsets
 # llama.cpp's integer-dot matmuls into an INSTR_BARRIER_FAULT device loss. LOCAL
 # DEBUG commits are env-gated and inert by default. Override on the CLI to build
 # a different rev.
-MESA_FORK_REV ?= 6f95d7de6f703600eb6b7a2e4898e068e4247df2
+MESA_FORK_REV ?= 9ffa5e3092e8f35bfb4eb174a0ac7cec4045f8d9
 MESA_DIR ?= build/mesa
 MESA_SRC ?= $(MESA_DIR)/src
 MESA_OUT ?= $(MESA_DIR)/out

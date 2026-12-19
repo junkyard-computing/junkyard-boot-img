@@ -48,7 +48,36 @@ apt-get install -y --no-install-recommends \
   libxcb-xfixes0-dev libxcb-glx0-dev libxcb-dri2-0-dev \
   2>&1 | tail -4
 
-echo "=== [$(date +%T)] versions ==="; meson --version; rustc --version; llvm-config-19 --version
+# Mesa >= 26.3 builds its bundled wayland-protocols 1.49 subproject, which
+# generates enum headers with `wayland-scanner --strict`. Those XMLs use the
+# `frozen` attribute that trixie's 1.23 scanner rejects (the subproject only asks
+# for >= 1.22.90 when its tests are off). Build with the trixie-backports scanner,
+# extracted ALONE: libwayland-dev pins libwayland-bin to its exact version, so an
+# apt install would also upgrade every runtime libwayland* in the image. The
+# scanner is a build-time codegen tool; meson finds it via the .pc shim below.
+# Fetched through apt so the .deb is signature-checked; removed again afterwards.
+WLS=/mesa/wayland-scanner-bpo
+if [ ! -x $WLS/usr/bin/wayland-scanner ]; then
+  echo "=== [$(date +%T)] fetch wayland-scanner from trixie-backports ==="
+  echo 'deb https://deb.debian.org/debian trixie-backports main' \
+    > /etc/apt/sources.list.d/zz-build-backports.list
+  apt-get update -qq
+  rm -rf $WLS && mkdir -p $WLS && cd $WLS
+  apt-get download -o APT::Sandbox::User=root -t trixie-backports libwayland-bin
+  dpkg-deb -x libwayland-bin_*.deb $WLS
+  rm -f /etc/apt/sources.list.d/zz-build-backports.list libwayland-bin_*.deb
+  apt-get update -qq
+fi
+mkdir -p $WLS/pkgconfig
+cat > $WLS/pkgconfig/wayland-scanner.pc <<PC
+wayland_scanner=$WLS/usr/bin/wayland-scanner
+Name: Wayland Scanner
+Description: Wayland scanner (trixie-backports, build-time only)
+Version: $($WLS/usr/bin/wayland-scanner --version 2>&1 | awk '{print $NF}')
+PC
+export PKG_CONFIG_PATH=$WLS/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}
+
+echo "=== [$(date +%T)] versions ==="; $WLS/usr/bin/wayland-scanner --version; meson --version; rustc --version; llvm-config-19 --version
 
 cd /mesa/src
 export PATH="/usr/lib/llvm-19/bin:$PATH"
